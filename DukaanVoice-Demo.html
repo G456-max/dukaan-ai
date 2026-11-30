@@ -22,6 +22,23 @@ body{background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;color:var(
   border:1px solid var(--border);border-radius:16px;padding:5px 20px;color:var(--sub);
   cursor:pointer;font-size:13px;z-index:200}
 #next-btn:hover{background:rgba(255,255,255,.15)}
+
+/* ── RECORDER TOOLBAR ── */
+#rec-bar{position:fixed;bottom:52px;right:12px;display:flex;flex-direction:column;gap:8px;z-index:300;align-items:flex-end}
+#rec-btn{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:20px;
+  padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;
+  box-shadow:0 4px 20px rgba(220,38,38,.4);transition:all .2s}
+#rec-btn:hover{transform:scale(1.04)}
+#rec-btn.recording{background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 4px 20px rgba(22,163,74,.4);animation:rec-pulse 1.2s infinite alternate}
+@keyframes rec-pulse{from{box-shadow:0 4px 12px rgba(22,163,74,.3)}to{box-shadow:0 4px 28px rgba(22,163,74,.8)}}
+#rec-status{font-size:12px;color:#94a3b8;text-align:right;background:rgba(0,0,0,.7);padding:4px 10px;border-radius:8px}
+#dl-btn{background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:20px;
+  padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer;display:none;align-items:center;gap:8px;
+  box-shadow:0 4px 20px rgba(37,99,235,.4);transition:all .2s}
+#dl-btn:hover{transform:scale(1.04)}
+#replay-btn{background:rgba(255,255,255,.1);color:#e2e8f0;border:1px solid #334155;border-radius:20px;
+  padding:8px 18px;font-size:13px;cursor:pointer;display:none;transition:all .2s}
+#replay-btn:hover{background:rgba(255,255,255,.2)}
 #caption{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.85);
   backdrop-filter:blur(4px);padding:10px 32px;font-size:17px;color:#e2e8f0;
   text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;
@@ -868,6 +885,125 @@ showScene(0);
 sceneStart = performance.now();
 raf = requestAnimationFrame(tick);
 tmr = setTimeout(advance, SCENES[0].dur);
+</script>
+<!-- ═══════ RECORDER TOOLBAR ═══════════════════════════════════════════ -->
+<div id="rec-bar">
+  <div id="rec-status">Click ⏺ to record the full 3-min demo</div>
+  <button id="rec-btn" onclick="toggleRecord()">⏺ Record & Download</button>
+  <button id="dl-btn" onclick="downloadVideo()">⬇ Download Video (.webm)</button>
+  <button id="replay-btn" onclick="replayDemo()">↺ Replay Demo</button>
+</div>
+
+<script>
+// ── RECORDER ──────────────────────────────────────────────────────────────
+let mediaRecorder = null;
+let recordedChunks = [];
+let videoBlob = null;
+let isRecording = false;
+
+const recBtn    = document.getElementById('rec-btn');
+const dlBtn     = document.getElementById('dl-btn');
+const replayBtn = document.getElementById('replay-btn');
+const recStatus = document.getElementById('rec-status');
+
+async function toggleRecord(){
+  if(isRecording){ stopRecord(); return; }
+  try {
+    // Ask user to share THIS tab
+    const stream = await navigator.mediaDevices.getDisplayMedia({
+      video:{ frameRate:30, width:1280, height:720 },
+      audio: false,
+      preferCurrentTab: true,
+    });
+    recordedChunks = [];
+    videoBlob = null;
+    dlBtn.style.display = 'none';
+    replayBtn.style.display = 'none';
+
+    // Pick best supported codec
+    const mimeType = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4']
+      .find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+    mediaRecorder = new MediaRecorder(stream, mimeType ? {mimeType} : {});
+    mediaRecorder.ondataavailable = e => { if(e.data.size > 0) recordedChunks.push(e.data); };
+    mediaRecorder.onstop = finaliseVideo;
+    mediaRecorder.start(500); // 500ms chunks
+
+    isRecording = true;
+    recBtn.textContent = '⏹ Stop Recording';
+    recBtn.classList.add('recording');
+
+    // Stop recording when stream ends (user stops sharing)
+    stream.getVideoTracks()[0].onended = () => stopRecord();
+
+    // Auto-stop after 185s (3 min + 5s buffer)
+    setTimeout(()=>{ if(isRecording) stopRecord(); }, 185000);
+
+    // Restart demo from beginning
+    replayDemo();
+
+    // Update status timer
+    let elapsed = 0;
+    const statusInterval = setInterval(()=>{
+      if(!isRecording){ clearInterval(statusInterval); return; }
+      elapsed++;
+      const m = Math.floor(elapsed/60), s = elapsed%60;
+      recStatus.textContent = `🔴 Recording ${m}:${String(s).padStart(2,'0')} / 3:00`;
+    }, 1000);
+    recStatus.textContent = '🔴 Recording 0:00 / 3:00';
+
+  } catch(err){
+    if(err.name === 'NotAllowedError'){
+      recStatus.textContent = '❌ Permission denied — allow screen sharing to record';
+    } else {
+      recStatus.textContent = '❌ ' + err.message;
+    }
+  }
+}
+
+function stopRecord(){
+  if(!mediaRecorder) return;
+  isRecording = false;
+  mediaRecorder.stop();
+  mediaRecorder.stream.getTracks().forEach(t=>t.stop());
+  recBtn.textContent = '⏺ Record Again';
+  recBtn.classList.remove('recording');
+  recStatus.textContent = '⏳ Preparing download...';
+}
+
+function finaliseVideo(){
+  const ext  = (recordedChunks[0]?.type || 'video/webm').includes('mp4') ? 'mp4' : 'webm';
+  videoBlob  = new Blob(recordedChunks, { type: recordedChunks[0]?.type || 'video/webm' });
+  recStatus.textContent = `✅ Ready! ${(videoBlob.size/1024/1024).toFixed(1)} MB · .${ext}`;
+  dlBtn.style.display = 'flex';
+  replayBtn.style.display = 'inline-block';
+  dlBtn.textContent = `⬇ Download Video (.${ext})`;
+}
+
+function downloadVideo(){
+  if(!videoBlob) return;
+  const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm';
+  const url = URL.createObjectURL(videoBlob);
+  const a   = Object.assign(document.createElement('a'),{
+    href: url, download: `DukaanVoice-Demo.${ext}`
+  });
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 5000);
+}
+
+function replayDemo(){
+  // Reset to scene 0
+  cancelAnimationFrame(raf);
+  clearTimeout(tmr);
+  cur = 0; elapsed = 0;
+  showScene(0);
+  sceneStart = performance.now();
+  raf = requestAnimationFrame(tick);
+  tmr = setTimeout(advance, SCENES[0].dur);
+}
+window.replayDemo = replayDemo;
+window.toggleRecord = toggleRecord;
+window.downloadVideo = downloadVideo;
 </script>
 </body>
 </html>
