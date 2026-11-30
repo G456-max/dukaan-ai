@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DukaanVoice – Demo</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#0a0a0a;font-family:'Segoe UI',sans-serif;color:#fff;overflow:hidden;width:1280px;height:720px;position:relative}
+
+  /* ── SCENE LAYER ── */
+  .scene{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.6s ease;pointer-events:none}
+  .scene.active{opacity:1;pointer-events:auto}
+
+  /* ── PHONE MOCKUP ── */
+  .phone{width:320px;height:580px;background:#1a1a2e;border-radius:36px;border:3px solid #333;box-shadow:0 0 60px rgba(59,130,246,0.3);position:relative;overflow:hidden;flex-shrink:0}
+  .phone-screen{width:100%;height:100%;display:flex;flex-direction:column}
+  .status-bar{background:#111;height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:11px;color:#aaa}
+  .status-bar span:last-child{color:#4ade80}
+
+  /* ── SCENE 1 — TITLE ── */
+  #s0{flex-direction:column;gap:24px}
+  .logo-wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+  .logo-icon{font-size:72px;animation:pulse-logo 2s infinite}
+  @keyframes pulse-logo{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  .logo-title{font-size:52px;font-weight:800;background:linear-gradient(135deg,#3b82f6,#06b6d4,#8b5cf6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .logo-sub{font-size:22px;color:#94a3b8;text-align:center;max-width:600px;line-height:1.5}
+  .lang-badges{display:flex;gap:12px;margin-top:8px}
+  .lang-badge{background:rgba(59,130,246,0.2);border:1px solid #3b82f6;border-radius:20px;padding:6px 16px;font-size:16px}
+
+  /* ── SCENE 2 — LANGUAGE SELECT ── */
+  #s1{gap:48px}
+  .scene-info{max-width:520px;display:flex;flex-direction:column;gap:20px}
+  .scene-num{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:#6366f1}
+  .scene-title{font-size:36px;font-weight:700;line-height:1.2}
+  .scene-desc{font-size:17px;color:#94a3b8;line-height:1.6}
+  .highlight{color:#3b82f6;font-weight:600}
+  .lang-chips-demo{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .chip{padding:10px 20px;border-radius:24px;font-size:16px;font-weight:600;border:2px solid;transition:all 0.3s}
+  .chip.selected{background:#3b82f6;border-color:#3b82f6;color:#fff}
+  .chip.unsel{background:transparent;border-color:#475569;color:#94a3b8}
+
+  /* ── SCENE 3 — MIC RECORDING ── */
+  #s2{gap:40px}
+  .mic-wrap{display:flex;flex-direction:column;align-items:center;gap:24px;position:relative}
+  .mic-rings{position:absolute;width:160px;height:160px;border-radius:50%;border:2px solid rgba(59,130,246,0.4);animation:ring-pulse 1.5s infinite;top:50%;left:50%;transform:translate(-50%,-50%)}
+  .mic-rings.r2{animation-delay:0.5s;width:200px;height:200px}
+  .mic-rings.r3{animation-delay:1s;width:240px;height:240px}
+  @keyframes ring-pulse{0%{opacity:0.8;transform:translate(-50%,-50%) scale(0.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.2)}}
+  .mic-btn{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);border:none;font-size:48px;cursor:pointer;position:relative;z-index:2;box-shadow:0 0 40px rgba(59,130,246,0.6);animation:mic-glow 1.5s infinite alternate}
+  @keyframes mic-glow{from{box-shadow:0 0 20px rgba(59,130,246,0.4)}to{box-shadow:0 0 60px rgba(59,130,246,0.9)}}
+  .listening-text{font-size:18px;color:#3b82f6;font-weight:600;animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+  .transcript-box{background:rgba(255,255,255,0.05);border:1px solid #334155;border-radius:12px;padding:16px;width:280px;min-height:60px;font-size:16px;color:#e2e8f0;line-height:1.5}
+  .transcript-label{font-size:12px;color:#64748b;margin-bottom:6px}
+
+  /* ── SCENE 4 — CONFIRM CARD ── */
+  #s3{gap:40px}
+  .confirm-card{background:#1e293b;border-radius:16px;padding:24px;width:280px;border:1px solid #334155}
+  .card-title{font-size:14px;color:#6366f1;font-weight:600;margin-bottom:16px;text-transform:uppercase;letter-spacing:1px}
+  .card-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #1e3a5f;font-size:16px}
+  .card-row:last-of-type{border-bottom:none}
+  .card-label{color:#94a3b8}
+  .card-value{color:#f1f5f9;font-weight:600}
+  .card-value.green{color:#4ade80}
+  .card-value.amber{color:#fb923c}
+  .card-buttons{display:flex;gap:12px;margin-top:20px}
+  .btn-save{flex:1;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:16px;font-size:18px;font-weight:700;cursor:pointer}
+  .btn-change{flex:1;background:#dc2626;color:#fff;border:none;border-radius:12px;padding:16px;font-size:18px;font-weight:700;cursor:pointer}
+  .tts-bubble{background:rgba(99,102,241,0.15);border:1px solid #6366f1;border-radius:12px;padding:12px 16px;font-size:14px;color:#a5b4fc;width:280px;line-height:1.5}
+  .tts-icon{margin-right:8px}
+
+  /* ── SCENE 5 — STOCK ── */
+  #s4{gap:40px}
+  .stock-list{width:280px;display:flex;flex-direction:column;gap:8px}
+  .stock-item{background:#1e293b;border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+  .stock-item.low{border-left:4px solid #f59e0b}
+  .stock-item .item-name{font-size:16px;font-weight:600;color:#f1f5f9}
+  .stock-item .item-qty{font-size:16px;color:#4ade80}
+  .stock-item .item-qty.low-qty{color:#f59e0b}
+  .low-banner{background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:10px 14px;font-size:14px;color:#fbbf24;width:280px;text-align:center}
+
+  /* ── SCENE 6 — UDHAAR ── */
+  #s5{gap:40px}
+  .udhaar-total{background:rgba(99,102,241,0.15);border:1px solid #6366f1;border-radius:12px;padding:16px;width:280px;text-align:center}
+  .udhaar-total .total-label{font-size:13px;color:#818cf8;margin-bottom:4px}
+  .udhaar-total .total-amt{font-size:32px;font-weight:800;color:#a5b4fc}
+  .udhaar-list{width:280px;display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .udhaar-row{background:#1e293b;border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+  .udhaar-name{font-size:16px;font-weight:600;color:#f1f5f9}
+  .udhaar-amt{font-size:18px;font-weight:700;color:#fb923c}
+
+  /* ── SCENE 7 — QUERIES ── */
+  #s6{gap:40px}
+  .query-bubble{background:#0f172a;border:1px solid #334155;border-radius:16px;padding:20px;width:300px}
+  .q-label{font-size:12px;color:#64748b;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px}
+  .q-spoken{font-size:16px;color:#93c5fd;margin-bottom:16px;font-style:italic}
+  .q-answer{font-size:18px;font-weight:600;color:#f1f5f9;line-height:1.5}
+  .q-answer .amt{color:#4ade80;font-size:22px}
+
+  /* ── SCENE 8 — KEYPAD FALLBACK ── */
+  #s7{gap:40px}
+  .keypad-wrap{background:#1e293b;border-radius:16px;padding:20px;width:300px}
+  .keypad-title{font-size:14px;color:#f59e0b;font-weight:600;margin-bottom:16px;text-align:center}
+  .keypad-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kp-btn{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:14px;font-size:16px;color:#f1f5f9;cursor:pointer;text-align:center;font-weight:600}
+  .kp-btn.selected{background:#2563eb;border-color:#3b82f6;color:#fff}
+
+  /* ── SCENE 9 — END CARD ── */
+  #s8{flex-direction:column;gap:28px;text-align:center}
+  .end-title{font-size:48px;font-weight:800;background:linear-gradient(135deg,#4ade80,#3b82f6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .end-sub{font-size:20px;color:#94a3b8;max-width:580px;line-height:1.6}
+  .end-stats{display:flex;gap:40px;justify-content:center;margin-top:12px}
+  .stat-box{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .stat-num{font-size:36px;font-weight:800;color:#3b82f6}
+  .stat-label{font-size:14px;color:#64748b;text-transform:uppercase;letter-spacing:1px}
+  .github-link{font-size:16px;color:#6366f1;padding:12px 28px;border:1px solid #6366f1;border-radius:24px;margin-top:8px}
+
+  /* ── PROGRESS BAR ── */
+  #progress{position:fixed;bottom:0;left:0;height:4px;background:linear-gradient(90deg,#3b82f6,#06b6d4);transition:width 0.3s;z-index:100}
+  #scene-counter{position:fixed;bottom:12px;right:16px;font-size:13px;color:#475569;z-index:100}
+  #skip-btn{position:fixed;top:16px;right:16px;background:rgba(255,255,255,0.1);border:1px solid #334155;border-radius:20px;padding:8px 20px;color:#94a3b8;cursor:pointer;font-size:14px;z-index:100}
+  #skip-btn:hover{background:rgba(255,255,255,0.2)}
+
+  /* ── TYPING ANIMATION ── */
+  .typewriter{overflow:hidden;border-right:2px solid #3b82f6;white-space:nowrap;animation:typing 2s steps(40) forwards, blink-cursor 0.75s step-end infinite}
+  @keyframes typing{from{width:0}to{width:100%}}
+  @keyframes blink-cursor{from,to{border-color:transparent}50%{border-color:#3b82f6}}
+
+  /* ── CAPTION STRIP ── */
+  #caption{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.8);border:1px solid #1e3a5f;border-radius:10px;padding:10px 24px;font-size:16px;color:#e2e8f0;text-align:center;max-width:700px;line-height:1.5;z-index:99;min-height:48px;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+
+<!-- Progress -->
+<div id="progress" style="width:0%"></div>
+<div id="scene-counter"></div>
+<button id="skip-btn" onclick="nextScene()">Next ▶</button>
+<div id="caption"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 0 — TITLE CARD
+═══════════════════════════════════════════════════ -->
+<div class="scene active" id="s0">
+  <div class="logo-wrap">
+    <div class="logo-icon">🛒</div>
+    <div class="logo-title">DukaanVoice</div>
+    <div class="logo-sub">Voice-first business assistant for South Indian shopkeepers</div>
+    <div class="lang-badges">
+      <div class="lang-badge">తెలుగు</div>
+      <div class="lang-badge">தமிழ்</div>
+      <div class="lang-badge">ಕನ್ನಡ</div>
+      <div class="lang-badge">മലയാളം</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 1 — LANGUAGE SELECTION
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s1">
+  <div class="scene-info">
+    <div class="scene-num">Step 1 of 7</div>
+    <div class="scene-title">Pick your language.<br/>No typing needed.</div>
+    <div class="scene-desc">Shopkeepers tap <span class="highlight">one chip</span> to set the language. The app understands <strong>mixed speech</strong> — Telugu + English, Tamil + numbers, Kannada phrases.</div>
+    <div class="lang-chips-demo">
+      <div class="chip unsel">Auto</div>
+      <div class="chip selected">తెలుగు</div>
+      <div class="chip unsel">தமிழ்</div>
+      <div class="chip unsel">ಕನ್ನಡ</div>
+      <div class="chip unsel">മലയാളം</div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:41</span><span>Saved on phone ✓</span></div>
+      <div style="padding:16px;flex:1">
+        <div style="font-size:13px;color:#64748b;margin-bottom:8px">🌐 Language</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <div style="background:#3b82f6;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;font-weight:700">తెలుగు</div>
+          <div style="border:1px solid #475569;color:#94a3b8;padding:8px 16px;border-radius:20px;font-size:14px">தமிழ்</div>
+          <div style="border:1px solid #475569;color:#94a3b8;padding:8px 16px;border-radius:20px;font-size:14px">ಕನ್ನಡ</div>
+          <div style="border:1px solid #475569;color:#94a3b8;padding:8px 16px;border-radius:20px;font-size:14px">Auto</div>
+        </div>
+        <div style="margin-top:28px;text-align:center;color:#64748b;font-size:14px">🎤 Tap the mic to speak</div>
+        <div style="display:flex;justify-content:center;margin-top:40px">
+          <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 24px rgba(59,130,246,0.5)">🎤</div>
+        </div>
+        <div style="text-align:center;margin-top:16px;font-size:14px;color:#3b82f6;font-weight:600">Tap to start</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 2 — MIC RECORDING
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s2">
+  <div class="scene-info">
+    <div class="scene-num">Step 2 of 7</div>
+    <div class="scene-title">Speak. The app listens.</div>
+    <div class="scene-desc">Shopkeeper says: <em style="color:#93c5fd">"రెండు కిలో sugar Ramesh కి, hundred rupees, sixty received"</em><br/><br/>The transcript appears live while they speak. Stops automatically after <span class="highlight">1.5 seconds of silence</span>.</div>
+    <div class="tts-bubble" style="margin-top:8px">
+      <span class="tts-icon">🔊</span>AI understands <strong>mixed Telugu-English</strong> speech naturally
+    </div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:41</span><span>Saved on phone ✓</span></div>
+      <div style="padding:16px;flex:1;display:flex;flex-direction:column;align-items:center;gap:16px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+          <div style="background:#3b82f6;color:#fff;padding:6px 12px;border-radius:16px;font-size:12px;font-weight:700">తెలుగు</div>
+          <div style="border:1px solid #475569;color:#94a3b8;padding:6px 12px;border-radius:16px;font-size:12px">தமிழ்</div>
+        </div>
+        <div style="position:relative;width:100px;height:100px;display:flex;align-items:center;justify-content:center;margin:12px 0">
+          <div style="position:absolute;width:140px;height:140px;border-radius:50%;border:2px solid rgba(59,130,246,0.3);animation:ring-pulse 1.5s infinite"></div>
+          <div style="position:absolute;width:120px;height:120px;border-radius:50%;border:2px solid rgba(59,130,246,0.2);animation:ring-pulse 1.5s infinite 0.5s"></div>
+          <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:0 0 30px rgba(59,130,246,0.6)">🎤</div>
+        </div>
+        <div style="color:#3b82f6;font-size:14px;font-weight:600;animation:blink 1s infinite">🔴 Listening...</div>
+        <div style="background:rgba(255,255,255,0.05);border:1px solid #334155;border-radius:10px;padding:12px;width:100%;font-size:13px;color:#e2e8f0;line-height:1.5">
+          <div style="font-size:11px;color:#64748b;margin-bottom:4px">You said</div>
+          <span id="live-transcript">రెండు కిలో sugar Ramesh కి...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 3 — CONFIRM CARD
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s3">
+  <div class="scene-info">
+    <div class="scene-num">Step 3 of 7</div>
+    <div class="scene-title">Confirm before saving.</div>
+    <div class="scene-desc">Gemini AI parses the speech and fills a <span class="highlight">confirm card</span>. The app reads it aloud in Telugu so the shopkeeper can verify hands-free.</div>
+    <div class="tts-bubble" style="margin-top:16px">
+      <span class="tts-icon">🔊</span><em>"రెండు కిలో Sugar Ramesh కి. Total ₹100. ₹60 received, ₹40 on credit. Save చేయాలా?"</em>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:12px">
+      <div style="background:rgba(22,163,74,0.2);border:1px solid #16a34a;border-radius:10px;padding:8px 16px;font-size:15px;color:#4ade80">✓ Say "అవును" or tap Save</div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:42</span><span>Saved on phone ✓</span></div>
+      <div style="padding:16px;flex:1">
+        <div style="font-size:12px;color:#6366f1;font-weight:600;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px">🛒 Confirm Sale</div>
+        <div style="background:#0f172a;border-radius:12px;padding:12px;border:1px solid #1e3a5f">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e3a5f;font-size:14px"><span style="color:#94a3b8">Item</span><span style="color:#f1f5f9;font-weight:600">🍬 Sugar</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e3a5f;font-size:14px"><span style="color:#94a3b8">Quantity</span><span style="color:#f1f5f9;font-weight:600">2 kg</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e3a5f;font-size:14px"><span style="color:#94a3b8">Total</span><span style="color:#f1f5f9;font-weight:600">₹100</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e3a5f;font-size:14px"><span style="color:#94a3b8">Paid</span><span style="color:#4ade80;font-weight:700">₹60 ✓</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1e3a5f;font-size:14px"><span style="color:#94a3b8">Credit</span><span style="color:#fb923c;font-weight:700">₹40 ⚠</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px"><span style="color:#94a3b8">Customer</span><span style="color:#f1f5f9;font-weight:600">👤 Ramesh</span></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button style="flex:1;background:#16a34a;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700">✓ Save</button>
+          <button style="flex:1;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700">✗ Change</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 4 — STOCK SCREEN
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s4">
+  <div class="scene-info">
+    <div class="scene-num">Step 4 of 7</div>
+    <div class="scene-title">Stock updates instantly.</div>
+    <div class="scene-desc">After saving the sale, stock drops automatically in real time. Items below threshold <span class="highlight" style="color:#f59e0b">show amber warnings</span>. No manual entry needed.</div>
+    <div class="low-banner" style="margin-top:16px">⚠ Oil is running low — only 3 L left!</div>
+    <div class="scene-desc" style="margin-top:12px">Ask by voice: <em style="color:#93c5fd">"Stock low ఏమేమి ఉన్నాయి?"</em> and get an instant spoken answer.</div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:43</span><span>Saved on phone ✓</span></div>
+      <div style="padding:16px;flex:1">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px;color:#f1f5f9">📦 Stock</div>
+        <div class="stock-list">
+          <div class="stock-item"><div><div class="item-name">🍚 Rice</div></div><div class="item-qty">48 kg</div></div>
+          <div class="stock-item"><div><div class="item-name">🍬 Sugar</div></div><div class="item-qty">18 kg</div></div>
+          <div class="stock-item low"><div><div class="item-name">🫙 Oil</div><div style="font-size:11px;color:#f59e0b;margin-top:2px">⚠ LOW</div></div><div class="item-qty low-qty">3 L</div></div>
+          <div class="stock-item"><div><div class="item-name">☕ Tea Powder</div></div><div class="item-qty">12 kg</div></div>
+        </div>
+      </div>
+      <div style="display:flex;border-top:1px solid #1e3a5f">
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#3b82f6">🏠 Sales</div>
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#94a3b8;border-left:1px solid #1e3a5f;border-right:1px solid #1e3a5f">📦 Stock</div>
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#94a3b8">👥 Udhaar</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 5 — UDHAAR / CREDIT
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s5">
+  <div class="scene-info">
+    <div class="scene-num">Step 5 of 7</div>
+    <div class="scene-title">Track credit (Udhaar) automatically.</div>
+    <div class="scene-desc">Unpaid amounts go straight into the customer's Udhaar balance. <br/><br/>Ask: <em style="color:#93c5fd">"Who owes me money?"</em><br/><br/>The app replies: <em style="color:#a5b4fc">"Ramesh ₹40, Lakshmi ₹1,200. Total ₹1,240 rupees."</em></div>
+    <div class="tts-bubble" style="margin-top:16px">
+      <span class="tts-icon">💬</span>Say <em>"Ramesh paid 40"</em> to clear his balance instantly
+    </div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:44</span><span>Saved on phone ✓</span></div>
+      <div style="padding:16px;flex:1">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px;color:#f1f5f9">👥 Udhaar</div>
+        <div class="udhaar-total">
+          <div class="total-label">Total owed to you</div>
+          <div class="total-amt">₹1,240</div>
+        </div>
+        <div class="udhaar-list">
+          <div class="udhaar-row"><span class="udhaar-name">👤 Ramesh</span><span class="udhaar-amt">₹40</span></div>
+          <div class="udhaar-row"><span class="udhaar-name">👤 Lakshmi</span><span class="udhaar-amt">₹1,200</span></div>
+          <div class="udhaar-row"><span class="udhaar-name">👤 Suresh</span><span style="font-size:16px;color:#4ade80">✓ Clear</span></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:#64748b;text-align:center">💡 Try saying: "Ramesh paid 40"</div>
+      </div>
+      <div style="display:flex;border-top:1px solid #1e3a5f">
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#94a3b8">🏠 Sales</div>
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#94a3b8;border-left:1px solid #1e3a5f;border-right:1px solid #1e3a5f">📦 Stock</div>
+        <div style="flex:1;padding:12px;text-align:center;font-size:12px;color:#3b82f6">👥 Udhaar</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 6 — SPOKEN QUERIES
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s6">
+  <div class="scene-info">
+    <div class="scene-num">Step 6 of 7</div>
+    <div class="scene-title">Ask anything. Get spoken answers.</div>
+    <div class="scene-desc">All answers computed from local data — works offline. Spoken back in the user's language.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px;max-width:360px">
+    <div class="query-bubble">
+      <div class="q-label">Question</div>
+      <div class="q-spoken">🎤 "ఈరోజు ఎంత అయింది?" (How much today?)</div>
+      <div class="q-answer">🔊 Today's sales: <span class="amt">₹2,840</span> from <span class="amt">12</span> sales</div>
+    </div>
+    <div class="query-bubble">
+      <div class="q-label">Question</div>
+      <div class="q-spoken">🎤 "What is running low?"</div>
+      <div class="q-answer">🔊 Oil is low — only <span class="amt">3 L</span> left</div>
+    </div>
+    <div class="query-bubble">
+      <div class="q-label">Question</div>
+      <div class="q-spoken">🎤 "Who owes me money?"</div>
+      <div class="q-answer">🔊 Ramesh ₹40, Lakshmi ₹1,200. Total <span class="amt">₹1,240</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 7 — KEYPAD FALLBACK
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s7">
+  <div class="scene-info">
+    <div class="scene-num">Step 7 of 7</div>
+    <div class="scene-title">Noisy shop? Use the keypad.</div>
+    <div class="scene-desc">After two failed voice attempts or any network error, a <span class="highlight">tap keypad</span> opens automatically. Pick item, quantity and price by tapping big buttons — no typing, no keyboard.</div>
+    <div class="tts-bubble" style="margin-top:16px">
+      <span class="tts-icon">📶</span>Works offline. All data stays on the phone's IndexedDB — no cloud needed.
+    </div>
+  </div>
+  <div class="phone">
+    <div class="phone-screen">
+      <div class="status-bar"><span>9:45</span><span style="color:#f59e0b">⚠ No internet</span></div>
+      <div style="padding:16px;flex:1">
+        <div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;font-size:13px;color:#fbbf24;margin-bottom:14px;text-align:center">⚠ Service busy — using keypad</div>
+        <div class="keypad-wrap">
+          <div class="keypad-title">📱 Tap to enter sale</div>
+          <div class="keypad-grid">
+            <div class="kp-btn selected">🍬 Sugar</div>
+            <div class="kp-btn">🍚 Rice</div>
+            <div class="kp-btn">🫙 Oil</div>
+            <div class="kp-btn">☕ Tea</div>
+          </div>
+          <div style="margin-top:12px">
+            <div style="font-size:12px;color:#64748b;margin-bottom:6px">Quantity</div>
+            <div class="keypad-grid">
+              <div class="kp-btn">½</div>
+              <div class="kp-btn selected">1</div>
+              <div class="kp-btn">2</div>
+              <div class="kp-btn">5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCENE 8 — END CARD
+═══════════════════════════════════════════════════ -->
+<div class="scene" id="s8">
+  <div class="end-title">🛒 DukaanVoice</div>
+  <div class="end-sub">Voice-first business assistant. No typing. Works in Telugu, Tamil, Kannada & Malayalam. Runs offline on any Android phone.</div>
+  <div class="end-stats">
+    <div class="stat-box"><div class="stat-num">4</div><div class="stat-label">Languages</div></div>
+    <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">Typing needed</div></div>
+    <div class="stat-box"><div class="stat-num">100%</div><div class="stat-label">Offline capable</div></div>
+    <div class="stat-box"><div class="stat-num">∞</div><div class="stat-label">Transactions</div></div>
+  </div>
+  <div class="github-link">🔗 github.com/G456-max/dukaan-ai</div>
+  <div style="font-size:15px;color:#64748b;margin-top:8px">PWA · IndexedDB · Gemini AI · Netlify</div>
+</div>
+
+<script>
+const SCENES = [
+  { id:'s0', duration:4000, caption:'DukaanVoice — Voice-first business assistant for South Indian shopkeepers.' },
+  { id:'s1', duration:5000, caption:'Step 1: Choose your language. Telugu, Tamil, Kannada, Malayalam or Auto. No typing needed.' },
+  { id:'s2', duration:6000, caption:'Step 2: Tap the mic and speak. The transcript appears live. Stops after 1.5 s of silence.' },
+  { id:'s3', duration:7000, caption:'Step 3: Review the confirm card. The app reads it aloud. Say "అవును" or tap Save.' },
+  { id:'s4', duration:5500, caption:'Step 4: Stock drops instantly after every sale. Amber warning shows when stock is low.' },
+  { id:'s5', duration:6000, caption:'Step 5: Udhaar (credit) tracked automatically. Say "Ramesh paid 40" to clear a balance.' },
+  { id:'s6', duration:6500, caption:'Step 6: Ask spoken questions. Answers come from local data — works fully offline.' },
+  { id:'s7', duration:5500, caption:'Step 7: Noisy shop? The tap keypad opens automatically on voice failure or network error.' },
+  { id:'s8', duration:6000, caption:'DukaanVoice — built with Gemini AI, Web Speech API, IndexedDB and Netlify.' },
+];
+
+let current = 0;
+let timer = null;
+let totalTime = SCENES.reduce((s,sc)=>s+sc.duration,0);
+let elapsed = 0;
+
+const caption = document.getElementById('caption');
+const progress = document.getElementById('progress');
+const counter = document.getElementById('scene-counter');
+
+function showScene(idx){
+  SCENES.forEach((sc,i)=>{
+    document.getElementById(sc.id).classList.toggle('active', i===idx);
+  });
+  caption.textContent = SCENES[idx].caption;
+  counter.textContent = `${idx+1} / ${SCENES.length}`;
+}
+
+function nextScene(){
+  clearTimeout(timer);
+  if(current < SCENES.length-1){
+    elapsed += SCENES[current].duration;
+    current++;
+    showScene(current);
+    scheduleNext();
+  }
+}
+
+function scheduleNext(){
+  if(current >= SCENES.length-1){
+    progress.style.width='100%';
+    return;
+  }
+  const sc = SCENES[current];
+  let start = performance.now();
+  let prevElapsed = elapsed;
+
+  function tick(){
+    let now = performance.now();
+    let sceneElapsed = now - start;
+    let totalElapsed = prevElapsed + sceneElapsed;
+    let pct = Math.min(100, (totalElapsed / totalTime) * 100);
+    progress.style.width = pct + '%';
+    if(sceneElapsed < sc.duration){
+      requestAnimationFrame(tick);
+    }
+  }
+  requestAnimationFrame(tick);
+
+  timer = setTimeout(()=>{
+    elapsed += sc.duration;
+    current++;
+    showScene(current);
+    scheduleNext();
+  }, sc.duration);
+}
+
+// Animate live transcript in scene 2
+const transcripts = [
+  'రె',
+  'రెండు',
+  'రెండు కిలో',
+  'రెండు కిలో sugar',
+  'రెండు కిలో sugar Ramesh కి',
+  'రెండు కిలో sugar Ramesh కి hundred',
+  'రెండు కిలో sugar Ramesh కి hundred rupees sixty received'
+];
+let tIdx = 0;
+function animateTranscript(){
+  const el = document.getElementById('live-transcript');
+  if(!el) return;
+  if(tIdx < transcripts.length){
+    el.textContent = transcripts[tIdx++];
+    setTimeout(animateTranscript, 450);
+  }
+}
+// Watch for scene 2 becoming active
+const obs = new MutationObserver(()=>{
+  if(document.getElementById('s2').classList.contains('active')){
+    tIdx=0; setTimeout(animateTranscript, 500);
+  }
+});
+obs.observe(document.getElementById('s2'), {attributes:true, attributeFilter:['class']});
+
+// Init
+showScene(0);
+scheduleNext();
+</script>
+</body>
+</html>
